@@ -1,7 +1,10 @@
 #![feature(
     array_try_map,
     const_trait_impl,
+    iter_advance_by,
+    iter_array_chunks,
     iter_collect_into,
+    iter_next_chunk,
     impl_trait_in_assoc_type,
     nonzero_strict_ops,
     retain_unstable
@@ -21,3 +24,4 @@ pub mod day_12;
 pub mod day_13;
 pub mod day_14;
 pub mod day_15;
+pub mod day_16;
