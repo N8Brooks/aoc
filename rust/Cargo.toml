@@ -13,5 +13,6 @@ members = [
   "year_2023",
   "year_2024",
   "year_2025",
+  "year_2026",
 ]
 resolver = "2"

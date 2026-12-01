@@ -1,0 +1,11 @@
+[package]
+name = "year_2026"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+hashbrown = { version = "0.17.2", features = ["nightly"] }
+itertools = "0.15.0"
+
+[dev-dependencies]
+test-case = "3.4.1"
