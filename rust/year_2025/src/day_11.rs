@@ -1,3 +1,5 @@
+use std::cmp::Ordering::*;
+
 use hashbrown::HashMap;
 
 pub fn part_1(input: &str) -> usize {
@@ -33,7 +35,7 @@ pub fn part_2(input: &str) -> usize {
         if u == "out" {
             return if mark == 0b11 { count_1 } else { 0 };
         }
-        let update = graph[u]
+        graph[u]
             .iter()
             .inspect(|&&v| {
                 let (mark_a, count_2) = counts.entry(v).or_default();
@@ -42,7 +44,6 @@ pub fn part_2(input: &str) -> usize {
                     "fft" => mark | 0b10,
                     _ => mark,
                 };
-                use std::cmp::Ordering::*;
                 match mark_b.cmp(mark_a) {
                     Greater => {
                         *mark_a = mark_b;
@@ -56,8 +57,8 @@ pub fn part_2(input: &str) -> usize {
                 let deg = indegree.get_mut(v).unwrap();
                 *deg -= 1;
                 *deg == 0
-            });
-        stack.extend(update);
+            })
+            .collect_into(&mut stack);
     }
     panic!("no output found");
 }

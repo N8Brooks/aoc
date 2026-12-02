@@ -25,8 +25,8 @@ pub fn part_2(input: &str) -> usize {
             let ry2 = y1.max(y2) - 1;
             points
                 .iter()
-                .circular_tuple_windows()
-                .all(|(&(tx1, ty1), &(tx2, ty2))| {
+                .circular_array_windows()
+                .all(|[&(tx1, ty1), &(tx2, ty2)]| {
                     // Union  between rectangle and tiles
                     let ux1 = tx1.min(tx2).max(rx1);
                     let ux2 = tx1.max(tx2).min(rx2);

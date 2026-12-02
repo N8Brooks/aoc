@@ -1,3 +1,7 @@
+use std::iter;
+
+use itertools::iproduct;
+
 pub fn part_1(input: &str) -> usize {
     parse_counts(input)
         .into_iter()
@@ -9,7 +13,7 @@ pub fn part_1(input: &str) -> usize {
 
 pub fn part_2(input: &str) -> usize {
     let mut counts = parse_counts(input);
-    let (m, n) = (counts.len(), counts[0].len());
+    let (n, m) = (counts.len(), counts[0].len());
 
     let mut stack: Vec<_> = counts
         .iter()
@@ -22,34 +26,22 @@ pub fn part_2(input: &str) -> usize {
         })
         .collect();
 
-    let mut rolls_of_paper = 0;
-    while let Some((i, j)) = stack.pop() {
-        let im1 = i.checked_sub(1);
-        let ip1 = (i + 1 < m).then_some(i + 1);
-        let jm1 = j.checked_sub(1);
-        let jp1 = (j + 1 < n).then_some(j + 1);
-        let update = [
-            (im1, jm1),
-            (im1, Some(j)),
-            (im1, jp1),
-            (Some(i), jm1),
-            (Some(i), jp1),
-            (ip1, jm1),
-            (ip1, Some(j)),
-            (ip1, jp1),
-        ]
-        .into_iter()
-        .filter_map(|(i, j)| i.zip(j))
-        .filter(|&(ni, nj)| {
-            counts[ni][nj].as_mut().is_some_and(|count| {
-                *count -= 1;
-                *count == 3
+    iter::from_fn(|| {
+        let (i1, j1) = stack.pop()?;
+        let is = i1.saturating_sub(1)..=(n - 1).min(i1 + 1);
+        let js = j1.saturating_sub(1)..=(m - 1).min(j1 + 1);
+        iproduct!(is, js)
+            .filter(|&(i2, j2)| {
+                (i1, j1) != (i2, j2)
+                    && counts[i2][j2].as_mut().is_some_and(|count| {
+                        *count -= 1;
+                        *count == 3
+                    })
             })
-        });
-        stack.extend(update);
-        rolls_of_paper += 1;
-    }
-    rolls_of_paper
+            .collect_into(&mut stack);
+        Some(())
+    })
+    .count()
 }
 
 fn parse_counts(input: &str) -> Vec<Vec<Option<usize>>> {
@@ -57,32 +49,19 @@ fn parse_counts(input: &str) -> Vec<Vec<Option<usize>>> {
         .lines()
         .map(|line| line.bytes().map(|b| b == b'@').collect())
         .collect();
-    let (m, n) = (grid.len(), grid[0].len());
+    let (n, m) = (grid.len(), grid[0].len());
     grid.iter()
         .enumerate()
-        .map(|(i, row)| {
+        .map(|(i1, row)| {
             row.iter()
                 .enumerate()
-                .map(|(j, &b)| {
+                .map(|(j1, &b)| {
                     b.then(|| {
-                        let im1 = i.checked_sub(1);
-                        let ip1 = (i + 1 < m).then_some(i + 1);
-                        let jm1 = j.checked_sub(1);
-                        let jp1 = (j + 1 < n).then_some(j + 1);
-                        [
-                            (im1, jm1),
-                            (im1, Some(j)),
-                            (im1, jp1),
-                            (Some(i), jm1),
-                            (Some(i), jp1),
-                            (ip1, jm1),
-                            (ip1, Some(j)),
-                            (ip1, jp1),
-                        ]
-                        .into_iter()
-                        .filter_map(|(i, j)| i.zip(j))
-                        .filter(|&(i, j)| grid[i][j])
-                        .count()
+                        let is = i1.saturating_sub(1)..=(n - 1).min(i1 + 1);
+                        let js = j1.saturating_sub(1)..=(m - 1).min(j1 + 1);
+                        iproduct!(is, js)
+                            .filter(|&(i2, j2)| (i2, j2) != (i1, j1) && grid[i2][j2])
+                            .count()
                     })
                 })
                 .collect()

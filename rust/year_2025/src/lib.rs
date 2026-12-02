@@ -1,4 +1,9 @@
-#![feature(gca_const_items, gca_min_const_items, generic_const_items)]
+#![feature(
+    gca_const_items,
+    gca_min_const_items,
+    generic_const_items,
+    iter_collect_into
+)]
 #![allow(incomplete_features)]
 #![allow(unstable_name_collisions)] // collect_array
 pub mod day_01;
