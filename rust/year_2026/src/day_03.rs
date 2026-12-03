@@ -5,31 +5,45 @@ pub fn part_1(input: &str) -> usize {
 
     grid.iter()
         .enumerate()
-        .flat_map(|(i, row)| {
+        .map(|(i, row)| {
             row.iter()
                 .positions(|&b| b == b'#')
                 .array_combinations()
-                .map(move |js| (i, js))
+                .filter(|&[j1, j2]| {
+                    grid.get(i + j2 - j1)
+                        .is_some_and(|row| row[j1] == b'#' && row[j2] == b'#')
+                })
+                .count()
         })
-        .filter_map(|(i, [j1, j2])| {
-            let row = grid.get(i + j2 - j1)?;
-            (row[j1] == b'#' && row[j2] == b'#').then_some(())
-        })
-        .count()
+        .sum()
 }
 
 pub fn part_2(input: &str) -> usize {
     let grid: Vec<_> = input.lines().map(str::as_bytes).collect();
 
-    grid.iter()
+    let trees: Vec<_> = grid
+        .iter()
         .enumerate()
         .flat_map(|(i, row)| row.iter().positions(|&b| b == b'#').map(move |j| [i, j]))
-        .array_combinations()
+        .collect();
+
+    trees
+        .iter()
+        .enumerate()
+        .flat_map(|(k, &a)| {
+            trees[k + 1..]
+                .iter()
+                .copied()
+                .take_while(move |b| b[0] - a[0] <= a[1])
+                .map(move |b| [a, b])
+        })
         .filter_map(|[[i1, j1], [i2, j2]]| {
-            let di = i2 - i1;
-            let dj = j2.checked_sub(j1).filter(|&dj| dj != 0)?;
-            let j3 = j1.checked_sub(di)?;
-            (grid.get(i2 + dj)?[j3 + dj] == b'#' && grid[i1 + dj][j3] == b'#').then_some(())
+            let [di, dj] = [i2 - i1, j2.checked_sub(j1 + 1)? + 1];
+
+            let [i3, j3] = [i1 + dj, j1 - di];
+            let [i4, j4] = [i2 + dj, j2 - di];
+
+            (grid.get(i4)?[j4] == b'#' && grid[i3][j3] == b'#').then_some(())
         })
         .count()
 }
