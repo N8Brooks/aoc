@@ -5,8 +5,7 @@ pub fn part_1(input: &str) -> usize {
 }
 
 pub fn part_2(input: &str) -> usize {
-    let s = input.replace('\n', "");
-    shortest_period(&s)
+    shortest_period(&input.replace('\n', ""))
 }
 
 fn shortest_period(s: &str) -> usize {
