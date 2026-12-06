@@ -1,5 +1,6 @@
-#![feature(const_trait_impl)]
+#![feature(const_trait_impl, iter_collect_into)]
 pub mod day_01;
 pub mod day_02;
 pub mod day_03;
 pub mod day_04;
+pub mod day_05;
