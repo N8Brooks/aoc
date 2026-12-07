@@ -476,6 +476,7 @@ dependencies = [
 name = "year_2026"
 version = "0.1.0"
 dependencies = [
+ "arrayvec",
  "hashbrown",
  "itertools",
  "test-case",
