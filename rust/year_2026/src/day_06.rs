@@ -4,48 +4,46 @@ use arrayvec::ArrayVec;
 
 pub fn part_1(input: &str) -> usize {
     let graph = parse_graph(input);
-    let vertices: Vec<_> = (0..graph.len()).filter(|&u| !graph[u].is_empty()).collect();
+    let vertices = (0..graph.len()).filter(|&u| !graph[u].is_empty());
 
-    let n = vertices.len();
-    let mut unseen = vec![true; graph.len()];
+    let n = vertices.clone().count();
+    let mut seen = vec![usize::MAX; graph.len()];
     let mut queue = Vec::with_capacity(n);
-    let mut best = usize::MAX;
+    let mut best = (usize::MAX, 0);
 
-    vertices
-        .into_iter()
-        .min_by_key(|&u| {
-            unseen.fill(true);
-            unseen[u] = false;
+    'roots: for root in vertices {
+        seen[root] = root;
 
-            queue.clear();
-            queue.push(u);
+        queue.clear();
+        queue.push(root);
 
-            let mut start = 0;
-            let mut sum = 0;
+        let mut start = 0;
+        let mut sum = 0;
 
-            while queue.len() < n {
-                sum += n - queue.len();
+        while queue.len() < n {
+            sum += n - queue.len();
 
-                if sum >= best {
-                    return best;
-                }
-
-                let end = queue.len();
-
-                for k in mem::replace(&mut start, end)..end {
-                    let u = queue[k];
-                    graph[u]
-                        .iter()
-                        .copied()
-                        .filter(|&v| mem::take(&mut unseen[v]))
-                        .collect_into(&mut queue);
-                }
+            if sum >= best.0 {
+                continue 'roots;
             }
 
-            best = sum;
-            sum
-        })
-        .unwrap()
+            let end = queue.len();
+
+            for k in mem::replace(&mut start, end)..end {
+                let u = queue[k];
+                graph[u]
+                    .iter()
+                    .copied()
+                    .filter(|&v| mem::replace(&mut seen[v], root) != root)
+                    .collect_into(&mut queue);
+            }
+        }
+
+        best = (sum, root);
+    }
+
+    assert_ne!(best.1, 0);
+    best.1
 }
 
 pub fn part_2(input: &str, locations: [[u8; 2]; 3], target: usize) -> String {
@@ -73,7 +71,9 @@ fn place(placed: &mut [Option<Point>], open: &mut [bool; 1 << 16], graph: &[Arra
     while let Some((u, candidates)) = next_vertex(placed, open, graph) {
         stack.push((u, candidates));
 
-        while let Some((u, candidates)) = stack.last_mut() {
+        loop {
+            let (u, candidates) = stack.last_mut().expect("no valid embedding");
+
             // Undo previous placement.
             if let Some(loc) = placed[*u].take() {
                 open[index(loc)] = true;
@@ -97,6 +97,10 @@ fn next_vertex(
     open: &[bool; 1 << 16],
     graph: &[ArrayVec<usize, 4>],
 ) -> Option<(usize, ArrayVec<Point, 4>)> {
+    fn adjacent([i1, j1]: Point, [i2, j2]: Point) -> bool {
+        matches!((i1.abs_diff(i2), j1.abs_diff(j2)), (0, 1) | (1, 0))
+    }
+
     let choices = graph
         .iter()
         .enumerate()
@@ -107,17 +111,13 @@ fn next_vertex(
 
             let candidates: ArrayVec<_, _> = [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]
                 .into_iter()
-                .filter(|&loc @ [i1, j1]| {
-                    open[index(loc)]
-                        && anchors.clone().all(|[i2, j2]| {
-                            matches!((i1.abs_diff(i2), j1.abs_diff(j2)), (0, 1) | (1, 0))
-                        })
+                .filter(|&loc| {
+                    open[index(loc)] && anchors.clone().all(|anchor| adjacent(loc, anchor))
                 })
                 .collect();
 
             Some((u, candidates))
         });
-    // .min_by_key(|(_, candidates)| candidates.len())
 
     let mut best = None::<(usize, ArrayVec<Point, 4>)>;
 
@@ -140,12 +140,12 @@ fn parse_graph(input: &str) -> Vec<ArrayVec<usize, 4>> {
         .flat_map(|line| {
             let (u, vs) = line.split_once('-').unwrap();
             let u: usize = u.parse().unwrap();
-            let vs = vs.split(',').map(|v| v.parse().unwrap());
-            vs.flat_map(move |v| [[u, v], [v, u]])
+            vs.split(',').map(move |v| (u, v.parse().unwrap()))
         })
-        .fold(Vec::new(), |mut graph, [u, v]| {
+        .fold(Vec::new(), |mut graph, (u, v)| {
             graph.resize_with(graph.len().max(u.max(v) + 1), ArrayVec::new);
             graph[u].push(v);
+            graph[v].push(u);
             graph
         })
 }
@@ -158,8 +158,6 @@ fn index(point: Point) -> usize {
 mod test {
     use test_case::test_case;
 
-    const INPUT: &str = include_str!("../test_data/day_06.txt");
-
     const EXAMPLE: &str = "7-8
 6-9,8
 1-4,6
@@ -167,6 +165,8 @@ mod test {
 9-2,4
 3-1
 8-3";
+
+    const INPUT: &str = include_str!("../test_data/day_06.txt");
 
     #[test_case(EXAMPLE => 6)]
     #[test_case(INPUT => 1487)]
