@@ -479,6 +479,7 @@ dependencies = [
  "arrayvec",
  "hashbrown",
  "itertools",
+ "num",
  "test-case",
 ]
 
