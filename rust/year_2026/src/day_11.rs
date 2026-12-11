@@ -2,13 +2,13 @@ use std::{collections::BTreeMap, ops::Range, str::FromStr};
 
 use self::{Condition::*, Operation::*};
 
+const TARGET: i64 = 2026;
+
 pub fn part_1(input: &str) -> i64 {
-    parse(input).fold(2026, |acc, instr| instr.apply(acc))
+    parse(input).fold(TARGET, |acc, instr| instr.apply(acc))
 }
 
 pub fn part_2(input: &str) -> usize {
-    const TARGET: i64 = 2026;
-
     let instructions: Vec<_> = parse(input).collect();
 
     let bound = instructions
@@ -68,7 +68,7 @@ enum Operation {
     /// acc + x
     Add(i64),
     /// x - acc
-    RSub(i64),
+    Rsub(i64),
 }
 
 impl FromStr for Operation {
@@ -78,7 +78,7 @@ impl FromStr for Operation {
         if let Some(x) = s.strip_prefix("acc = acc + ") {
             Ok(Add(x.parse().map_err(|_| "invalid operand")?))
         } else if let Some(x) = s.strip_circumfix("acc = ", " - acc") {
-            Ok(RSub(x.parse().map_err(|_| "invalid operand")?))
+            Ok(Rsub(x.parse().map_err(|_| "invalid operand")?))
         } else {
             Err("invalid operation")
         }
@@ -89,20 +89,20 @@ impl Operation {
     fn apply(self, acc: i64) -> i64 {
         match self {
             Add(x) => acc + x,
-            RSub(x) => x - acc,
+            Rsub(x) => x - acc,
         }
     }
 
     fn magnitude(self) -> i64 {
         match self {
-            Add(x) | RSub(x) => x.abs(),
+            Add(x) | Rsub(x) => x.abs(),
         }
     }
 
-    fn apply_delta(self, (p, delta): (i64, i64)) -> (i64, i64) {
+    fn apply_delta(self, (p, delta): (i64, isize)) -> (i64, isize) {
         match self {
             Add(x) => (p + x, delta),
-            RSub(x) => (x - p + 1, -delta),
+            Rsub(x) => (x - p + 1, -delta),
         }
     }
 }
@@ -150,7 +150,7 @@ impl Condition {
 }
 
 #[derive(Default)]
-struct Distribution(BTreeMap<i64, i64>);
+struct Distribution(BTreeMap<i64, isize>);
 
 impl From<Range<i64>> for Distribution {
     fn from(val: Range<i64>) -> Self {
@@ -174,14 +174,14 @@ impl Distribution {
         self.0
             .range(..=x)
             .map(|(_, delta)| delta)
-            .sum::<i64>()
+            .sum::<isize>()
             .try_into()
             .unwrap()
     }
 
     fn split_at(mut self, at: i64) -> (Self, Self) {
         let mut right = self.0.split_off(&at);
-        let count: i64 = self.0.values().sum();
+        let count: isize = self.0.values().sum();
 
         if count != 0 {
             self.0.insert(at, -count);
