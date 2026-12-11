@@ -3,7 +3,9 @@
     btree_merge,
     const_trait_impl,
     iter_collect_into,
-    iterator_try_collect
+    iter_next_chunk,
+    iterator_try_collect,
+    portable_simd
 )]
 pub mod day_01;
 pub mod day_02;
@@ -14,4 +16,5 @@ pub mod day_06;
 pub mod day_07;
 pub mod day_08;
 pub mod day_09;
+pub mod day_10;
 pub mod day_11;
