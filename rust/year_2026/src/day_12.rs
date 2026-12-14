@@ -1,9 +1,4 @@
-use std::{
-    array,
-    cmp::Reverse,
-    collections::{BinaryHeap, VecDeque},
-    num::NonZeroUsize as NZ,
-};
+use std::{collections::VecDeque, num::NonZeroUsize as NZ};
 
 const INF: usize = usize::MAX;
 const EXPANSIONS: usize = 8;
@@ -58,7 +53,8 @@ fn mundane_costs(grid: &[u8]) -> Costs {
     let mut distances = vec![INF; grid.len()];
     let mut queue = VecDeque::new();
 
-    door_costs(doors, |start| {
+    door_costs(|entry| {
+        let start = doors[entry];
         distances.fill(INF);
         distances[start] = 0;
         queue.push_back(start);
@@ -86,53 +82,34 @@ fn mundane_costs(grid: &[u8]) -> Costs {
 fn recursive_costs(layout: &[u8], costs: &CostTable) -> Costs {
     let side = layout.len().isqrt();
     let doors = doors(side);
-    let doors = array::from_fn(|d| 4 * doors[d] + d);
+    let mut stack = Vec::new();
 
-    let mut distances = vec![INF; 4 * layout.len()];
-    let mut heap = BinaryHeap::new();
+    door_costs(|entry| {
+        let mut distances = [INF; 4];
+        stack.push((doors[entry], entry, 0));
 
-    door_costs(doors, |start| {
-        distances.fill(INF);
-        distances[start] = 0;
-        heap.push(Reverse((0, start)));
+        while let Some((p, entry, distance)) = stack.pop() {
+            for (exit, cost) in costs[usize::from(layout[p])][entry].into_iter().enumerate() {
+                let Some(cost) = cost else { continue };
+                let distance = distance + cost.get();
 
-        while let Some(Reverse((distance, u))) = heap.pop() {
-            if distance != distances[u] {
-                continue;
+                if let Some(q) = neighbor(p, side, exit) {
+                    stack.push((q, exit ^ 2, distance + 1));
+                } else if p == doors[exit] {
+                    distances[exit] = distance;
+                }
             }
-
-            let (p, d) = (u / 4, u % 4);
-
-            let internal = costs[usize::from(layout[p])][d]
-                .into_iter()
-                .enumerate()
-                .filter_map(|(e, cost)| Some((4 * p + e, cost?.get())));
-
-            let external = neighbor(p, side, d).map(|q| (4 * q + (d ^ 2), 1));
-
-            internal
-                .chain(external)
-                .filter_map(|(v, cost)| {
-                    let next = distance.strict_add(cost);
-                    let prev = &mut distances[v];
-
-                    (next < *prev).then(|| {
-                        *prev = next;
-                        Reverse((next, v))
-                    })
-                })
-                .collect_into(&mut heap);
         }
 
-        doors.map(|p| distances[p])
+        distances
     })
 }
 
-fn door_costs(doors: [usize; 4], mut search: impl FnMut(usize) -> [usize; 4]) -> Costs {
+fn door_costs(mut search: impl FnMut(usize) -> [usize; 4]) -> Costs {
     let mut costs = [[None; 4]; 4];
 
     for a in 0..3 {
-        let distances = search(doors[a]);
+        let distances = search(a);
 
         for b in a + 1..4 {
             let cost = NZ::new(distances[b]).filter(|d| d.get() != INF);
